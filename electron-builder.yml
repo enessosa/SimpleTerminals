@@ -1,0 +1,18 @@
+appId: com.simpleterminals.app
+productName: SimpleTerminals
+files:
+  - out/**
+  - package.json
+asarUnpack:
+  - node_modules/node-pty/**
+npmRebuild: true
+mac:
+  target:
+    - dir
+    - dmg
+    - zip
+  identity: null
+win:
+  target: nsis
+linux:
+  target: AppImage
