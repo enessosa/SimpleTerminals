@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { win32 } from 'node:path';
 import type { SessionKind } from './types';
 
 export type { SessionKind };
@@ -18,7 +20,7 @@ interface SessionOptions {
 
 type Spawn = (
   file: string,
-  args: string[],
+  args: string[] | string,
   options: SessionOptions & { env: NodeJS.ProcessEnv },
 ) => PtyLike;
 
@@ -50,17 +52,57 @@ export function withoutParentSession(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv 
   return Object.fromEntries(Object.entries(env).filter(([key]) => !PARENT_SESSION_VARS.test(key)));
 }
 
+/** Reads an environment variable case-insensitively, as Windows does (e.g. Path, ComSpec). */
+function envVar(env: NodeJS.ProcessEnv, name: string): string | undefined {
+  const key = Object.keys(env).find((k) => k.toUpperCase() === name);
+  return key === undefined ? undefined : env[key];
+}
+
+/**
+ * Finds a command on PATH the way cmd.exe does, trying each PATHEXT extension. node-pty only looks for the
+ * exact file name, so a bare `claude` would never match `claude.exe`.
+ */
+export function findOnWindowsPath(
+  name: string,
+  env: NodeJS.ProcessEnv,
+  exists: (path: string) => boolean = existsSync,
+): string | undefined {
+  const exts = (envVar(env, 'PATHEXT') || '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean);
+  for (const dir of (envVar(env, 'PATH') || '').split(';').filter(Boolean)) {
+    for (const ext of exts) {
+      const file = win32.join(dir, name + ext.toLowerCase());
+      if (exists(file)) return file;
+    }
+  }
+  return undefined;
+}
+
+/** Quotes an argument for a Windows command line (MSVCRT rules). */
+export function winQuote(arg: string): string {
+  if (arg && !/[\s"]/.test(arg)) return arg;
+  return `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+}
+
 export function commandFor(
   kind: SessionKind,
   env: NodeJS.ProcessEnv,
   platform: NodeJS.Platform,
   args: string[] = [],
-): [file: string, args: string[]] {
-  const shell = platform === 'win32'
-    ? env.COMSPEC || 'powershell.exe'
-    : env.SHELL || '/bin/zsh';
+  exists: (path: string) => boolean = existsSync,
+): [file: string, args: string[] | string] {
+  if (platform === 'win32') {
+    // PowerShell rather than COMSPEC: COMSPEC is always cmd.exe, which knows no ls, cat, rm -r, ...
+    if (kind === 'shell') return ['powershell.exe', ['-NoLogo']];
+    const file = findOnWindowsPath(kind, env, exists);
+    if (!file) throw new Error(`${kind} was not found on PATH`);
+    if (/\.(exe|com)$/i.test(file)) return [file, args];
+    // npm installs batch shims (codex.cmd) that only run through cmd.exe. A string is passed to node-pty
+    // unchanged as the command line; /s strips the outer quotes and keeps the rest as is.
+    const cmd = envVar(env, 'COMSPEC') || 'cmd.exe';
+    return [cmd, `/d /s /c "${[file, ...args].map(winQuote).join(' ')}"`];
+  }
 
-  if (platform === 'win32') return kind === 'shell' ? [shell, []] : [kind, args];
+  const shell = env.SHELL || '/bin/zsh';
   // Login shell like Terminal.app; -i also reads .zshrc/.bashrc, where many PATH entries live.
   if (kind === 'shell') return [shell, ['-l']];
   return [shell, ['-ilc', ['exec', kind, ...args].map(shellQuote).join(' ')]];

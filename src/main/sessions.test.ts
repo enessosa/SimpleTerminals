@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { commandFor, SessionManager, withoutParentSession, type PtyLike, type SessionKind } from './sessions';
+import { commandFor, SessionManager, winQuote, withoutParentSession, type PtyLike, type SessionKind } from './sessions';
 
 class FakePty implements PtyLike {
   private dataListener?: (data: string) => void;
@@ -126,9 +126,8 @@ describe('commandFor', () => {
     expect(commandFor('shell', {}, platform)).toEqual(['/bin/zsh', ['-l']]);
   });
 
-  it('uses COMSPEC and falls back to PowerShell on Windows', () => {
-    expect(commandFor('shell', { COMSPEC: 'cmd.exe' }, 'win32')).toEqual(['cmd.exe', []]);
-    expect(commandFor('shell', {}, 'win32')).toEqual(['powershell.exe', []]);
+  it('uses PowerShell on Windows, not COMSPEC (cmd.exe has no ls)', () => {
+    expect(commandFor('shell', { COMSPEC: 'C:\\Windows\\system32\\cmd.exe' }, 'win32')).toEqual(['powershell.exe', ['-NoLogo']]);
   });
 
   it.each<SessionKind>(['claude', 'codex'])('starts %s through a login shell on macOS and Linux', (kind) => {
@@ -136,8 +135,33 @@ describe('commandFor', () => {
     expect(commandFor(kind, {}, 'linux')).toEqual(['/bin/zsh', ['-ilc', `exec ${kind}`]]);
   });
 
-  it.each<SessionKind>(['claude', 'codex'])('starts %s directly on Windows', (kind) => {
-    expect(commandFor(kind, { COMSPEC: 'cmd.exe' }, 'win32')).toEqual([kind, []]);
+  const winEnv = { Path: 'C:\\Users\\me\\.local\\bin;C:\\Users\\me\\AppData\\Roaming\\npm', PATHEXT: '.COM;.EXE;.BAT;.CMD', ComSpec: 'C:\\Windows\\system32\\cmd.exe' };
+  const files = new Set(['C:\\Users\\me\\.local\\bin\\claude.exe', 'C:\\Users\\me\\AppData\\Roaming\\npm\\codex', 'C:\\Users\\me\\AppData\\Roaming\\npm\\codex.cmd']);
+  const exists = (path: string) => files.has(path);
+
+  it('starts an .exe on Windows by its full path, found with PATHEXT', () => {
+    expect(commandFor('claude', winEnv, 'win32', ['--settings', 'C:\\run dir\\s.json'], exists))
+      .toEqual(['C:\\Users\\me\\.local\\bin\\claude.exe', ['--settings', 'C:\\run dir\\s.json']]);
+  });
+
+  it('starts a .cmd shim on Windows through cmd.exe and skips the extensionless shell script', () => {
+    expect(commandFor('codex', winEnv, 'win32', ['-c', 'notify=["curl","-s"]'], exists)).toEqual([
+      'C:\\Windows\\system32\\cmd.exe',
+      '/d /s /c "C:\\Users\\me\\AppData\\Roaming\\npm\\codex.cmd -c "notify=[\\"curl\\",\\"-s\\"]""',
+    ]);
+  });
+
+  it('throws on Windows when the command is not installed', () => {
+    expect(() => commandFor('codex', { Path: 'C:\\empty' }, 'win32', [], () => false)).toThrow('codex was not found on PATH');
+  });
+});
+
+describe('winQuote', () => {
+  it('leaves plain words alone and quotes spaces, quotes and trailing backslashes', () => {
+    expect(winQuote('--settings')).toBe('--settings');
+    expect(winQuote('')).toBe('""');
+    expect(winQuote('C:\\a b\\')).toBe('"C:\\a b\\\\"');
+    expect(winQuote('say "hi"')).toBe('"say \\"hi\\""');
   });
 });
 
