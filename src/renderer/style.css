@@ -1,0 +1,364 @@
+:root {
+  --bg: #1e1e1e;
+  --panel: rgba(37, 37, 38, 0.92);
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #d4d4d4;
+  --dim: #8a8a8a;
+  --accent: #4fa3ff;
+  --claude: #d97757;
+  --codex: #10a37f;
+  --shell: #9a9a9a;
+  --waiting: #e8a23a;
+  --done: #4ec27a;
+  --titlebar: 0px;
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  color: var(--text);
+}
+
+body.mac {
+  --titlebar: 28px;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+#titlebar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--titlebar);
+  -webkit-app-region: drag;
+}
+
+/* The terminal always fills the window; nothing else changes its size. */
+#stage {
+  position: fixed;
+  inset: var(--titlebar) 0 0 0;
+}
+
+.term-view {
+  position: absolute;
+  inset: 0 0 4px 8px;
+  visibility: hidden;
+}
+
+.term-view.visible {
+  visibility: visible;
+}
+
+.term-view .xterm {
+  height: 100%;
+}
+
+/* Start screen when no session runs. */
+#welcome {
+  position: fixed;
+  inset: var(--titlebar) 0 0 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+#welcome.visible {
+  display: flex;
+}
+
+.welcome-inner {
+  width: min(520px, 90vw);
+}
+
+.welcome-inner h1 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.welcome-inner p {
+  color: var(--dim);
+}
+
+.welcome-projects {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.welcome-projects li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.welcome-inner .hint {
+  margin-top: 24px;
+  font-size: 12px;
+}
+
+/* Hover strip at the left edge that brings out the panel. */
+#edge {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 6px;
+  z-index: 20;
+  -webkit-app-region: no-drag;
+}
+
+#panel {
+  position: fixed;
+  top: calc(var(--titlebar) + 6px);
+  bottom: 6px;
+  left: 6px;
+  width: 300px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  transform: translateX(calc(-100% - 12px));
+  transition: transform 140ms ease-out;
+  -webkit-app-region: no-drag;
+}
+
+body.panel-open #panel {
+  transform: translateX(0);
+}
+
+.projects {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.project + .project {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.project-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px;
+  font-weight: 600;
+}
+
+.project-head .name,
+.welcome-projects .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.new {
+  display: flex;
+  gap: 4px;
+  padding: 4px 6px;
+}
+
+.new button,
+.add-project {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.new button:hover,
+.add-project:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.add-project {
+  margin: 12px 6px 4px;
+}
+
+.project ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.session:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.session.active {
+  background: rgba(79, 163, 255, 0.16);
+}
+
+.session .title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session.unseen .title {
+  font-weight: 600;
+}
+
+.kind {
+  flex: none;
+  width: 22px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  border-radius: 4px;
+  padding: 1px 0;
+  color: #1e1e1e;
+}
+
+.kind.claude { background: var(--claude); }
+.kind.codex { background: var(--codex); }
+.kind.shell { background: var(--shell); }
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.dot.working {
+  background: var(--accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.dot.waiting { background: var(--waiting); }
+.unseen .dot.done { background: var(--done); }
+.dot.exited { background: #555; }
+
+@keyframes pulse {
+  50% { opacity: 0.3; }
+}
+
+.context,
+.shortcut {
+  flex: none;
+  font-size: 11px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.shortcut {
+  opacity: 0.6;
+}
+
+.close,
+.remove {
+  flex: none;
+  border: none;
+  background: none;
+  padding: 0 4px;
+  color: var(--dim);
+  visibility: hidden;
+}
+
+.session:hover .close,
+.project-head:hover .remove {
+  visibility: visible;
+}
+
+.close:hover,
+.remove:hover {
+  color: var(--text);
+}
+
+.limits {
+  border-top: 1px solid var(--line);
+  padding: 8px 14px 10px;
+  font-size: 11px;
+}
+
+.limits-block + .limits-block {
+  margin-top: 6px;
+}
+
+.limits-title {
+  color: var(--dim);
+  margin-bottom: 2px;
+}
+
+.limit {
+  display: grid;
+  grid-template-columns: 20px 1fr 34px 52px;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.limit .percent { text-align: right; }
+.limit .reset { color: var(--dim); }
+
+.bar {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+}
+
+.fill.low { background: var(--done); }
+.fill.mid { background: var(--waiting); }
+.fill.high { background: #e5534b; }
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 40;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #3a1d1d;
+  border: 1px solid #6b2b2b;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms;
+}
+
+#toast.visible {
+  opacity: 1;
+}
+
+/* xterm fills the space below the last full row with black; match the terminal background. */
+.term-view .xterm-viewport,
+.term-view .xterm {
+  background-color: var(--bg) !important;
+}

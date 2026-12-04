@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+    <title>SimpleTerminals</title>
+  </head>
+  <body>
+    <div id="titlebar" aria-hidden="true"></div>
+    <main id="stage" aria-label="Terminal"></main>
+    <section id="welcome" class="visible" aria-label="Start"></section>
+    <div id="edge" aria-hidden="true"></div>
+    <aside id="panel" aria-label="Projects and sessions"></aside>
+    <div id="toast" role="status"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
