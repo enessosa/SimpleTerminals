@@ -1,0 +1,23 @@
+@startuml session-state
+title Session activity
+
+state running {
+  [*] --> idle : addSession
+  idle --> working : prompt hook /\nEnter in Codex
+  working --> waiting : Notification /\napproval-requested
+  waiting --> working : tool hook
+  working --> done : Stop /\nagent-turn-complete
+  done --> working : next prompt
+  working --> idle : Esc
+}
+
+[*] --> running
+running --> exited : process ends
+exited --> [*] : close session
+
+legend bottom
+  waiting and done mark the session
+  unseen and notify, unless the user
+  is looking at it
+end legend
+@enduml

@@ -1,0 +1,48 @@
+@startuml architecture-component
+title SimpleTerminals - Architecture
+
+actor User
+
+package "Renderer (sandboxed)" as R {
+  [main.ts\npanel overlay, session switching] as RMain
+  [TerminalView\nxterm.js] as TV
+  [panel.ts\nprojects, sessions, limits] as Panel
+}
+
+[preload.ts\nwindow.terminals] as Preload
+
+package "Main process" as M {
+  [main.ts\nIPC, menu, notifications] as MMain
+  [AppState] as State
+  [SessionManager] as SM
+  [hookServer\n127.0.0.1, random port] as Hook
+  [integration.ts\n--settings / -c notify] as Integ
+  [status.ts] as Status
+  [projects.ts\nprojects.json] as Proj
+}
+
+folder "<U+007E>/.codex/sessions" as Rollouts
+
+package "PTY processes" as P {
+  [claude] as Claude
+  [codex] as Codex
+  [shell] as Shell
+}
+
+
+User -down-> RMain
+RMain -down-> TV
+RMain -down-> Panel
+RMain -right-> Preload : IPC
+Preload -right-> MMain
+MMain -down-> State
+MMain -down-> SM
+MMain -down-> Integ
+MMain -down-> Proj
+MMain -down-> Status
+SM -down-> P : node-pty
+Claude -up-> Hook : hooks, status line
+Codex -up-> Hook : notify
+Hook -up-> MMain : HookEvent
+Status -down-> Rollouts : reads tail
+@enduml

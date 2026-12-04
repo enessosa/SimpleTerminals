@@ -1,0 +1,88 @@
+@startuml main-class
+title Main process - Core classes
+hide empty members
+
+class SessionManager {
+  -sessions: Map<string, PtyLike>
+  +peekId(): string
+  +create(options: CreateOptions): string
+  +write(id, data)
+  +resize(id, cols, rows)
+  +kill(id)
+  +killAll()
+}
+
+interface PtyLike {
+  +onData(callback)
+  +onExit(callback)
+  +write(data)
+  +resize(cols, rows)
+  +kill()
+}
+
+class AppState {
+  -projects: Project[]
+  -sessions: Map<string, SessionInfo>
+  -limits
+  -activeId
+  +snapshot(): Snapshot
+  +addProject(path): boolean
+  +addSession(id, projectPath, kind)
+  +activate(id)
+  +setTitle(id, title, source)
+  +setActivity(id, activity, message)
+  +setStatus(id, status)
+  +setLimits(provider, limits)
+}
+
+class Snapshot {
+  projects: Project[]
+  sessions: SessionInfo[]
+  limits: {claude?, codex?}
+  activeId?: string
+}
+
+class SessionInfo {
+  id: string
+  projectPath: string
+  kind: SessionKind
+  title: string
+  activity: Activity
+  unseen: boolean
+  contextPercent?: number
+  model?: string
+}
+
+class Project {
+  path: string
+  name: string
+}
+
+class PlanLimits {
+  fiveHour?: LimitWindow
+  sevenDay?: LimitWindow
+  observedAt: string
+}
+
+enum SessionKind {
+  claude
+  codex
+  shell
+}
+
+enum Activity {
+  idle
+  working
+  waiting
+  done
+  exited
+}
+
+SessionManager o-- "*" PtyLike
+AppState o-- "*" SessionInfo
+AppState o-- "*" Project
+AppState ..> Snapshot : creates
+Snapshot o-- PlanLimits
+SessionInfo --> SessionKind
+SessionInfo --> Activity
+@enduml

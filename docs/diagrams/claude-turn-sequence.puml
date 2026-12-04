@@ -1,0 +1,40 @@
+@startuml claude-turn-sequence
+title Claude session - from prompt to notification
+
+actor User
+participant "Renderer" as R
+participant "main.ts" as M
+participant SessionManager as SM
+participant "claude (PTY)" as C
+participant hookServer as H
+participant AppState as S
+
+User -> R : new Claude session
+R -> M : session:create
+M -> M : integrationFor()\nwrites claude-<id>.json
+M -> SM : create(args: --settings)
+SM -> C : spawn via login shell
+M -> S : addSession(id)
+
+User -> R : types prompt
+R -> M : pty:write
+M -> SM : write(id, data)
+SM -> C : stdin
+C -> H : POST /claude/prompt
+H -> M : HookEvent
+M -> S : setActivity(working)
+
+C -> H : POST /claude/status
+H -> M : HookEvent
+M -> S : setStatus, setLimits
+
+C -> H : POST /claude/stop
+H -> M : HookEvent
+M -> S : setActivity(done)
+alt user looks elsewhere
+  S -> M : onAttention
+  M -> User : Notification, dock badge
+end
+S -> M : onChange(snapshot)
+M -> R : state
+@enduml
