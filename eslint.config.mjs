@@ -15,4 +15,9 @@ export default defineConfig(
     files: ['src/renderer/**/*.ts'],
     languageOptions: { globals: globals.browser },
   },
+  {
+    files: ['build/**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs', globals: globals.node },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
 );

@@ -10,6 +10,22 @@ SimpleTerminals runs the installed, unmodified `claude` and `codex` CLIs in real
 
 The panel is an overlay. It slides out when the mouse touches the left edge of the window (or stays with ⌘B) and lies above the terminal, so the terminal never changes its size.
 
+## Download
+
+Get the latest build from [Releases](https://github.com/enessosa/SimpleTerminals/releases/latest):
+
+| System | File |
+|---|---|
+| macOS (Apple Silicon) | `SimpleTerminals-<version>-mac-arm64.dmg` |
+| Windows (x64) | `SimpleTerminals-<version>-win-x64.exe` |
+| Linux (x64) | `SimpleTerminals-<version>-linux-x86_64.AppImage` |
+
+The builds are not signed with a developer certificate:
+
+- **macOS:** move the app to Applications, then run `xattr -cr /Applications/SimpleTerminals.app` once (otherwise macOS calls it damaged).
+- **Windows:** SmartScreen warns about an unknown publisher: *More info* → *Run anyway*.
+- **Linux:** `chmod +x SimpleTerminals-*.AppImage`, then start it.
+
 ## Why
 
 SimpleTerminals is the follow-up to [PromptSys](https://github.com/enessosa/PromptSys), which put a negotiated, card-based context layer in front of the model. In daily use the plain terminal kept winning, because it was simpler. The cards were sent with every message: a permanent insurance payment against a misunderstanding that happens maybe once every two weeks.
@@ -58,9 +74,12 @@ npm run typecheck
 npm run lint
 npm test
 npm run pack       # unpacked app in dist/
+npm run dist       # installers for the current system in dist/
 ```
 
 Requires the `claude` and/or `codex` CLI on your `PATH` (the app starts them through your login shell). Built and tested on macOS; Windows and Linux builds are configured but not tested yet.
+
+Releases: push a tag like `v0.1.0`. The [Release workflow](.github/workflows/release.yml) builds the app on macOS, Windows and Linux and publishes it with the tag's version.
 
 ## License
 

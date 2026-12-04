@@ -6,13 +6,16 @@ files:
 asarUnpack:
   - node_modules/node-pty/**
 npmRebuild: true
+afterPack: build/after-pack.cjs
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 mac:
   target:
-    - dir
     - dmg
     - zip
+  category: public.app-category.developer-tools
   identity: null
 win:
   target: nsis
 linux:
   target: AppImage
+  category: Development
