@@ -9,6 +9,7 @@ declare global {
       activate(id: string): void;
       setTitle(id: string, title: string): void;
       addProject(): Promise<string | undefined>;
+      checkProject(path: string): void;
       removeProject(path: string): void;
       write(id: string, data: string): void;
       resize(id: string, cols: number, rows: number): void;

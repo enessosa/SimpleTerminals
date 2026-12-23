@@ -19,6 +19,8 @@ export interface PlanLimits {
 export interface Project {
   path: string;
   name: string;
+  /** The folder cannot be reached right now, e.g. its drive is not mounted. */
+  unavailable?: true;
 }
 
 export interface SessionInfo {

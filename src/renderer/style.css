@@ -173,6 +173,16 @@ body.panel-open #panel {
   padding: 4px 6px;
 }
 
+.project.missing .project-head .name,
+.unavailable {
+  color: var(--dim);
+}
+
+.unavailable {
+  padding: 3px 0;
+  font-size: 12px;
+}
+
 .new button,
 .add-project {
   border: 1px solid var(--line);
