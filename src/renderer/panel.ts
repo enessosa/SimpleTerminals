@@ -6,6 +6,7 @@ export interface PanelActions {
   activate(id: string): void;
   close(id: string): void;
   addProject(): void;
+  checkProject(path: string): void;
   removeProject(path: string): void;
 }
 
@@ -55,7 +56,13 @@ function sessionRow(session: SessionInfo, active: boolean, index: number, action
   return row;
 }
 
+/** The start buttons of a project; while its folder cannot be reached, a note and a button to look again. */
 function newButtons(project: Project, actions: PanelActions): HTMLElement {
+  if (project.unavailable) {
+    return h('span', { class: 'new' },
+      h('span', { class: 'unavailable', title: `${project.path} cannot be reached` }, 'Folder not available'),
+      button('Check again', `Check whether ${project.path} is back`, () => actions.checkProject(project.path)));
+  }
   return h('span', { class: 'new' },
     ...(['claude', 'codex', 'shell'] as const).map((kind) =>
       button(`+ ${KIND_LABEL[kind]}`, `New ${KIND_LABEL[kind]} session in ${project.name}`, () => actions.newSession(project.path, kind), `new-${kind}`)),
@@ -86,7 +93,7 @@ export function renderPanel(root: HTMLElement, snapshot: Snapshot, actions: Pane
   const indexOf = new Map(ordered.map((s, i) => [s.id, i]));
   const projects = snapshot.projects.map((project) => {
     const sessions = ordered.filter((s) => s.projectPath === project.path);
-    return h('section', { class: 'project' },
+    return h('section', { class: `project${project.unavailable ? ' missing' : ''}` },
       h('div', { class: 'project-head', title: project.path },
         h('span', { class: 'name' }, project.name),
         sessions.length === 0 && button('×', `Remove ${project.name} from the list`, () => actions.removeProject(project.path), 'remove')),

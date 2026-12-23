@@ -58,6 +58,15 @@ export class AppState {
     return true;
   }
 
+  /** Marks whether a project's folder can be reached; an unavailable project stays in the list. */
+  setProjectAvailable(path: string, available: boolean): void {
+    const index = this.projects.findIndex((p) => p.path === path);
+    if (index === -1 || !this.projects[index].unavailable === available) return;
+    const { name } = this.projects[index];
+    this.projects[index] = { path, name, ...(available ? {} : { unavailable: true as const }) };
+    this.emit();
+  }
+
   /** Only projects without sessions can be removed. */
   removeProject(path: string): boolean {
     if ([...this.sessions.values()].some((s) => s.projectPath === path)) return false;

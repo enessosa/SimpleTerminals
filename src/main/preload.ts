@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('terminals', {
   activate: (id: string): void => ipcRenderer.send('session:activate', id),
   setTitle: (id: string, title: string): void => ipcRenderer.send('session:title', id, title),
   addProject: (): Promise<string | undefined> => ipcRenderer.invoke('project:add'),
+  checkProject: (path: string): void => ipcRenderer.send('project:check', path),
   removeProject: (path: string): void => ipcRenderer.send('project:remove', path),
   write: (id: string, data: string): void => ipcRenderer.send('pty:write', id, data),
   resize: (id: string, cols: number, rows: number): void => ipcRenderer.send('pty:resize', id, cols, rows),

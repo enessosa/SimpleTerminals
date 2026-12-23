@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { spawn } from 'node-pty';
 import { startHookServer, type HookEvent } from './hookServer';
 import { claudeSettings, codexArgs, ENV, statusLineScript, userStatusLine } from './integration';
-import { isDirectory, loadProjects, saveProjects } from './projects';
+import { createProjectChecker, isDirectory, loadProjects, saveProjects } from './projects';
 import { SessionManager } from './sessions';
 import { runSingleInstance } from './singleInstance';
 import { AppState, type Attention } from './state';
@@ -36,6 +36,8 @@ const state = new AppState(
   },
   notifyAttention,
 );
+
+const checkProjects = createProjectChecker((path, available) => state.setProjectAvailable(path, available));
 
 const sessions = new SessionManager(spawn, {
   onData: (id, data) => send('pty:data', id, data),
@@ -143,7 +145,10 @@ const fromWindow = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent):
   event.sender === mainWindow?.webContents && event.senderFrame === event.sender.mainFrame;
 
 function createSession(projectPath: string, kind: SessionKind, cols: number, rows: number): string | undefined {
-  if (!state.hasProject(projectPath) || !isDirectory(projectPath)) return undefined;
+  if (!state.hasProject(projectPath)) return undefined;
+  const available = isDirectory(projectPath);
+  state.setProjectAvailable(projectPath, available);
+  if (!available) return undefined;
   const id = sessions.peekId();
   const { args, env } = integrationFor(id, kind, projectPath);
   try {
@@ -180,6 +185,7 @@ async function addProject(): Promise<string | undefined> {
   const path = result.canceled ? undefined : result.filePaths[0];
   if (!path || !isDirectory(path)) return undefined;
   if (state.addProject(path)) saveProjects(projectsFile, state.projectList());
+  else state.setProjectAvailable(path, true);
   return path;
 }
 
@@ -203,6 +209,10 @@ ipcMain.on('session:title', (event, id: unknown, title: unknown) => {
 });
 
 ipcMain.handle('project:add', async (event) => (fromWindow(event) ? addProject() : undefined));
+
+ipcMain.on('project:check', (event, path: unknown) => {
+  if (fromWindow(event)) void checkProjects(state.projectList().filter((p) => p.path === path));
+});
 
 ipcMain.on('project:remove', (event, path: unknown) => {
   if (fromWindow(event) && typeof path === 'string' && state.removeProject(path)) saveProjects(projectsFile, state.projectList());
@@ -330,7 +340,10 @@ function createWindow(): void {
     return { action: 'deny' };
   });
 
-  window.on('focus', () => state.setFocused(true));
+  window.on('focus', () => {
+    state.setFocused(true);
+    void checkProjects(state.projectList());
+  });
   window.on('blur', () => state.setFocused(false));
   window.on('close', (event) => {
     if (quitting) return;

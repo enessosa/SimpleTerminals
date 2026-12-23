@@ -57,7 +57,7 @@ function showToast(text: string): void {
 async function newSession(kind: SessionKind, projectPath?: string): Promise<void> {
   let path: string | undefined = projectPath
     ?? snapshot.sessions.find((s) => s.id === snapshot.activeId)?.projectPath
-    ?? snapshot.projects[0]?.path;
+    ?? (snapshot.projects.find((p) => !p.unavailable) ?? snapshot.projects[0])?.path;
   if (!path) path = await api.addProject();
   if (!path) return;
 
@@ -98,6 +98,7 @@ const actions: PanelActions = {
   activate: (id) => api.activate(id),
   close: (id) => void api.close(id),
   addProject: () => void api.addProject(),
+  checkProject: (path) => api.checkProject(path),
   removeProject: (path) => api.removeProject(path),
 };
 

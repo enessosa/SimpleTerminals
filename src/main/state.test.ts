@@ -22,6 +22,25 @@ describe('AppState', () => {
     expect(state.removeProject('/b/zeta')).toBe(false);
   });
 
+  it('marks a project as unavailable and back, emits only on change and still lets it be removed', () => {
+    const { state, onChange } = setup();
+    state.setProjectAvailable('/work/app', true);
+    state.setProjectAvailable('/unknown', false);
+    expect(onChange).not.toHaveBeenCalled();
+
+    state.setProjectAvailable('/work/app', false);
+    state.setProjectAvailable('/work/app', false);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(state.snapshot().projects).toEqual([{ path: '/work/app', name: 'app', unavailable: true }]);
+
+    state.setProjectAvailable('/work/app', true);
+    expect(state.snapshot().projects).toEqual([{ path: '/work/app', name: 'app' }]);
+
+    state.setProjectAvailable('/work/app', false);
+    expect(state.removeProject('/work/app')).toBe(true);
+    expect(state.projectList()).toEqual([]);
+  });
+
   it('numbers sessions of the same kind per project and activates the new one', () => {
     const { state } = setup();
     state.addSession('1', '/work/app', 'claude');
