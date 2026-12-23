@@ -8,6 +8,7 @@ import { startHookServer, type HookEvent } from './hookServer';
 import { claudeSettings, codexArgs, ENV, statusLineScript, userStatusLine } from './integration';
 import { isDirectory, loadProjects, saveProjects } from './projects';
 import { SessionManager } from './sessions';
+import { runSingleInstance } from './singleInstance';
 import { AppState, type Attention } from './state';
 import { codexThreadStatus, parseClaudeStatus } from './status';
 import type { MenuCommand, SessionKind, Snapshot } from './types';
@@ -352,7 +353,7 @@ function prepareRunDir(): void {
   writeFileSync(statusLinePath, statusLineScript(), { mode: 0o755 });
 }
 
-void app.whenReady().then(async () => {
+async function start(): Promise<void> {
   try {
     prepareRunDir();
     const server = await startHookServer(token, (event) => void onHook(event).catch(console.error));
@@ -368,6 +369,11 @@ void app.whenReady().then(async () => {
   app.on('activate', () => {
     if (!mainWindow) createWindow();
   });
+}
+
+runSingleInstance(app, () => void app.whenReady().then(start), () => {
+  // Without a window the first instance is still starting (its window comes up anyway) or already quitting.
+  if (mainWindow) showWindow();
 });
 
 // Also runs when the system or a signal ends the app (Electron turns SIGTERM into a quit), so it must never ask.
